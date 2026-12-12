@@ -5,9 +5,14 @@ import re
 import numpy as np
 from list_checker import run_checker
 
-HAS_PARTIAL_HINTS = False
+HAS_PARTIAL_HINTS = True
 
-INPUT = "wario_spg.txt"
+
+# Wario 9-H is seemingly the first puzzle that requires multi-row/col logic.
+# A potentially easy (but also probably expensive) solution would be to try
+# and generate all possible remaining boards... however, when the puzzle fails,
+# placing a single [X] in R19C3 is enough information for the puzzle to be solved.
+INPUT = "wario_9h.txt"
 HINTS_LENGTH = 8
 
 
@@ -65,9 +70,11 @@ def display_grid(
                 col_end_fmt = "\033[0m"
 
             if _col_idx != 0 and _col_idx % 5 == 0:
-                display_row += row_end_fmt + "\033[94m" + "|" + "\033[0m" + row_fmt
+                display_row += row_end_fmt + \
+                    "\033[94m" + "|" + "\033[0m" + row_fmt
             if cell == 1:
-                display_row += row_end_fmt + "\033[92m" + "[♦]" + "\033[0m" + row_fmt
+                display_row += row_end_fmt + \
+                    "\033[92m" + "[♦]" + "\033[0m" + row_fmt
             elif cell == 0:
                 display_row += col_fmt + "[X]" + col_end_fmt
             else:
@@ -90,8 +97,10 @@ def create_grid(has_partial_hints: bool = False, dev: bool = False):
     if not has_partial_hints:
         with open(os.path.join(os.path.dirname(__file__), "puzzles", INPUT), "r") as f:
             content = f.read().strip().split("\n")
-            COLUMNS = [[int(x) for x in a.split(",")] for a in content[0].split(" ")]
-            ROWS = [[int(x) for x in a.split(",")] for a in content[1].split(" ")]
+            COLUMNS = [[int(x) for x in a.split(",")]
+                       for a in content[0].split(" ")]
+            ROWS = [[int(x) for x in a.split(",")]
+                    for a in content[1].split(" ")]
         if dev:
             print("COLUMNS:", COLUMNS)
             print("ROWS:", ROWS)
@@ -99,12 +108,15 @@ def create_grid(has_partial_hints: bool = False, dev: bool = False):
         WIDTH = len(COLUMNS)
         HEIGHT = len(ROWS)
 
-        HINTS_LENGTH = max(8, max(len(i) for i in COLUMNS), max(len(i) for i in ROWS))
+        HINTS_LENGTH = max(8, max(len(i)
+                           for i in COLUMNS), max(len(i) for i in ROWS))
         print("Using HINTS_LENGTH =", HINTS_LENGTH)
 
         # Fill in with Nones up to HINTS_LENGTH
-        COL_NUMS_DISPLAY = [[None] * (HINTS_LENGTH - len(lst)) + lst for lst in COLUMNS]
-        ROW_NUMS_DISPLAY = [[None] * (HINTS_LENGTH - len(lst)) + lst for lst in ROWS]
+        COL_NUMS_DISPLAY = [
+            [None] * (HINTS_LENGTH - len(lst)) + lst for lst in COLUMNS]
+        ROW_NUMS_DISPLAY = [
+            [None] * (HINTS_LENGTH - len(lst)) + lst for lst in ROWS]
 
         GRID = [[None for _ in range(WIDTH)] for _ in range(HEIGHT)]
         if dev:
@@ -129,7 +141,7 @@ def create_grid(has_partial_hints: bool = False, dev: bool = False):
         print("Using HINTS_LENGTH =", HINTS_LENGTH)
         COL_NUMS_DISPLAY = []
         for i in range(HINTS_LENGTH):
-            line = content[i][HINTS_LENGTH * 3 :]
+            line = content[i][HINTS_LENGTH * 3:]
             COL_NUMS_DISPLAY.append([])
             counter = 1
             while True:
@@ -138,7 +150,7 @@ def create_grid(has_partial_hints: bool = False, dev: bool = False):
                     COL_NUMS_DISPLAY[-1].append(None)
                 else:
                     COL_NUMS_DISPLAY[-1].append(int(next_num.strip()))
-                line = line[3 + (1 if counter % 5 == 0 else 0) :]
+                line = line[3 + (1 if counter % 5 == 0 else 0):]
                 counter += 1
                 if line == "":
                     break
@@ -149,7 +161,8 @@ def create_grid(has_partial_hints: bool = False, dev: bool = False):
         ]
         COL_NUMS_DISPLAY = np.array(COL_NUMS_DISPLAY).T.tolist()
         # COLUMNS = remove nones from COL_NUMS_DISPLAY
-        COLUMNS = [[num for num in col if num is not None] for col in COL_NUMS_DISPLAY]
+        COLUMNS = [[num for num in col if num is not None]
+                   for col in COL_NUMS_DISPLAY]
 
         # Parse ROW_NUMS_DISPLAY and ROWS
         ROW_NUMS_DISPLAY = []
@@ -172,7 +185,8 @@ def create_grid(has_partial_hints: bool = False, dev: bool = False):
                 line = line[3:]
         print(ROW_NUMS_DISPLAY)
         # ROWS = remove nones from ROW_NUMS_DISPLAY
-        ROWS = [[num for num in row if num is not None] for row in ROW_NUMS_DISPLAY]
+        ROWS = [[num for num in row if num is not None]
+                for row in ROW_NUMS_DISPLAY]
 
         # parse grid
         GRID = []
@@ -180,7 +194,7 @@ def create_grid(has_partial_hints: bool = False, dev: bool = False):
         for i in range(HINTS_LENGTH, len(content)):
             if (i - HINTS_LENGTH + 1) % 6 == 0 and (i - HINTS_LENGTH + 1) != 0:
                 continue
-            line = content[i][HINTS_LENGTH * 3 :].replace("|", "").replace(
+            line = content[i][HINTS_LENGTH * 3:].replace("|", "").replace(
                 "][", ","
             ).replace("♦", "1").replace("X", "0").replace("_", "None") + (",")
             grid_txt += line
@@ -250,7 +264,8 @@ def run_solver_in_dev_mode(debug: bool = False):
             break
 
     print("Final Grid:")
-    display_grid(GRID, ROWS, COLUMNS, ROW_NUMS_DISPLAY, COL_NUMS_DISPLAY, WIDTH, HEIGHT)
+    display_grid(GRID, ROWS, COLUMNS, ROW_NUMS_DISPLAY,
+                 COL_NUMS_DISPLAY, WIDTH, HEIGHT)
 
     if None in [cell for row in GRID for cell in row]:
         print(
@@ -264,7 +279,8 @@ def run_solver_in_dev_mode(debug: bool = False):
             COL_NUMS_DISPLAY,
             WIDTH,
             HEIGHT,
-            output_file=os.path.join(os.path.dirname(__file__), "partial_solution.txt"),
+            output_file=os.path.join(os.path.dirname(
+                __file__), "partial_solution.txt"),
         )
 
 
